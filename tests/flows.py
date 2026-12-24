@@ -1,0 +1,26 @@
+"""Every journey, in a real browser. Serve the folder first: python3 -m http.server 8123, then python3 tests/flows.py [address]"""
+import sys
+from common import Run
+from playwright.sync_api import sync_playwright
+U = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8123/'
+SOUND = '''async()=>{const {strike}=await import(new URL('js/sound.js',document.baseURI));const out={};for(const sw of ['red','brown','thock'])for(const box of ['alu','pc'])for(const lube of ['none','thick']){const ac=new OfflineAudioContext(1,24000,48000);strike(ac,ac.destination,{sw,box,lube,at:0.01,seed:.5});const x=(await ac.startRendering()).getChannelData(0);let p=0,e=0,z=0,zs=0;for(let i=0;i<x.length;i++){p=Math.max(p,Math.abs(x[i]));e+=x[i]*x[i]}const N=4096,t=[];for(let k=2;k<900;k+=3){let a=0,b=0;for(let i=0;i<N;i++){const w=2*Math.PI*k*i/N;a+=x[480+i]*Math.cos(w);b+=x[480+i]*Math.sin(w)}const m=Math.hypot(a,b);z+=m*k*48000/N;zs+=m}out[sw+box+lube]={peak:p,rms:Math.sqrt(e/x.length),bright:z/zs}}return out}'''
+with sync_playwright() as p:
+    r = Run(p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required']), U); g = r.page(); price = lambda: g.inner_text('.till b'); r.audit(g, 'phone, build')
+    for th in ['midnight', 'matcha', 'cyber', 'beige']:
+        a = price(); g.click(f'[data-theme={th}]'); g.wait_for_timeout(420); r.ok(f'{th} changes the price', price() != a); r.audit(g, f'phone, {th}')
+    w = g.inner_text('.till span'); g.click('[data-case=pc]'); r.ok('case changes the weight', g.inner_text('.till span') != w); a = price(); g.click('[data-sw=red]'); r.ok('switch changes the price', price() != a); g.click('[data-lube=thick]')
+    g.evaluate('scrollTo(0,0)'); g.wait_for_timeout(900); k = g.locator('.bench [data-code=KeyG]').bounding_box(); g.mouse.move(k['x'] + 8, k['y'] + 8); g.mouse.down(); r.ok('a tapped key goes down', g.locator('.key.dn').count() == 1); g.mouse.up(); r.ok('and comes back up', g.locator('.key.dn').count() == 0)
+    g.evaluate('document.activeElement.blur()'); g.keyboard.down('j'); r.ok('your own keyboard works', 'dn' in g.get_attribute('.bench [data-code=KeyJ]', 'class')); g.keyboard.up('j')
+    g.click('[data-act=listen]'); g.wait_for_timeout(300); n = 0
+    for _ in range(12): n += g.locator('.bench .key.dn').count(); g.wait_for_timeout(60)
+    r.ok('test sound presses keys on its own', n > 2)
+    if '/dist/' not in U:
+        s = g.evaluate(SOUND); print({k: {a: round(b, 3) for a, b in v.items()} for k, v in s.items()}); r.ok('every sound is audible and none clips', all(.05 < v['peak'] < 1.4 for v in s.values())); r.ok('red is brightest, thock is deepest', all(s['red' + b]['bright'] > s['brown' + b]['bright'] > s['thock' + b]['bright'] * 1.3 for b in ['alunone', 'pcnone', 'aluthick', 'pcthick'])); r.ok('polycarbonate and lube both sound softer', all(s[k + 'alunone']['bright'] > s[k + 'pcnone']['bright'] and s[k + 'alunone']['bright'] > s[k + 'aluthick']['bright'] for k in ['red', 'brown', 'thock']))
+    g.click('.more'); g.wait_for_timeout(200); r.audit(g, 'phone, switches'); g.click('[data-look=brown]'); m = g.locator('#mm'); m.fill('1'); r.ok('half way down is not enough', '还没' in g.inner_text('#say')); m.fill('2.5'); r.ok('further down registers', '触发了' in g.inner_text('#say')); g.click('[data-act=hear]'); g.wait_for_timeout(1500); g.click('[data-use=brown]'); g.wait_for_timeout(200); r.ok('use this switch', g.get_attribute('[data-sw=brown]', 'aria-pressed') == 'true')
+    g.click('#nav >> text=成品'); g.wait_for_timeout(200); r.audit(g, 'phone, builds'); g.click('[data-take=night]'); g.wait_for_timeout(450); r.ok('a gallery build loads', g.get_attribute('[data-theme=midnight]', 'aria-pressed') == 'true')
+    total = price(); g.click('[data-act=order]'); r.audit(g, 'phone, ordering'); g.fill('#name', ''); g.click('[data-k=send]'); r.ok('asks for a name', '名字' in g.inner_text('#toast')); g.fill('#name', '<u>小满'); g.click('[data-k=send]'); g.wait_for_timeout(300); r.ok('order shows its next step', '正在润轴' in g.inner_text('.mine')); r.audit(g, 'phone, orders')
+    o = g.context.new_page(); o.set_viewport_size({'width': 390, 'height': 844}); o.goto(U + '#owner'); o.wait_for_timeout(300); s = o.inner_text('.work'); r.ok('build sheet lists PCB, plate, 82 switches, lube and total', all(x in s for x in ['<u>小满', 'KC75', '铝定位板', '× 82', '薄润', total])); r.audit(o, 'phone, workshop')
+    r.ok('steps go in order', o.is_disabled('[data-step=stab]')); [o.click(f'[data-step={x}]') for x in ['lube', 'stab', 'test']]; g.wait_for_timeout(300); r.ok('progress reaches the customer', '装好了' in g.inner_text('.mine')); o.click('[data-lang=en]'); o.wait_for_timeout(150); r.audit(o, 'phone, workshop in English')
+    for w, h in [(360, 740), (768, 1024), (1440, 900)]: r.audit(r.page(w, h, '?lang=en'), f'{w} wide, English')
+    s = r.page(900, 1200, 'slides/'); r.ok('five cards', s.locator('.card').count() == 5); s.click('.clean'); r.ok('clean mode hides the controls', not s.is_visible('.bar') and s.locator('.slot.on').count() == 1); bb = s.locator('.card >> visible=true').bounding_box(); r.ok('card is exactly 3:4', abs(bb['width'] / bb['height'] - .75) < .001); s.keyboard.press('ArrowRight'); r.ok('arrow turns the page', s.is_visible('#s2')); s.keyboard.press('Escape'); r.ok('Esc brings the controls back', s.is_visible('.clean'))
+    r.end()

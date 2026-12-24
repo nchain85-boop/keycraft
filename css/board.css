@@ -1,0 +1,4 @@
+/* The keyboard drawing, shared by the app and the slides. */
+@font-face { font-family: Any; src: url(../fonts/anybody.woff2) format('woff2'); font-weight: 100 900; font-stretch: 50% 150%; font-display: swap; }
+.kb { overflow: visible; user-select: none; -webkit-user-select: none; } .kb text { font-family: Any, sans-serif; font-weight: 600; pointer-events: none; } .key { cursor: pointer; }
+.key .top { transition: transform .05s; } .key.dn .top { transform: translateY(2px); } .key.dn .top rect:nth-child(3) { filter: brightness(.86); }

@@ -1,0 +1,11 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+const { KEYS, COUNT, STABS, THEMES, CASES, SWITCHES, LUBE, BUILDS, SPARE, build } = await import('../js/parts.js');
+const every = Object.keys(THEMES).flatMap((theme) => Object.keys(CASES).flatMap((c) => Object.keys(SWITCHES).flatMap((sw) => Object.keys(LUBE).map((lube) => ({ theme, case: c, sw, lube })))));
+test('82 keys with no repeats and four stabilised ones', () => { assert.equal(COUNT, 82); assert.equal(new Set(KEYS.map((k) => k.code)).size, 82); assert.equal(STABS, 4); });
+test('no two keys overlap and none leave the 16 unit width', () => { for (const a of KEYS) { assert.ok(a.x >= 0 && a.x + a.w <= 16.001, a.code); for (const b of KEYS) if (a !== b && a.y === b.y) assert.ok(a.x + a.w <= b.x + .001 || b.x + b.w <= a.x + .001, a.code + b.code); } });
+test('every full row ends flush at 16 units', () => { for (const y of [1.25, 2.25, 3.25, 4.25, 5.25]) { const r = KEYS.filter((k) => k.y === y); assert.ok(Math.abs(Math.max(...r.map((k) => k.x + k.w)) - 16) < .001, String(y)); } });
+test('the total is the sum of its lines, for all 72 builds', () => { assert.equal(every.length, 72); for (const c of every) { const b = build(c); assert.equal(b.price, Object.values(b.lines).reduce((x, y) => x + y)); assert.ok(b.price > 1100 && b.price < 2400); } });
+test('aluminium is heavier and dearer than polycarbonate', () => { for (const c of every.filter((x) => x.case === 'alu')) { const p = build({ ...c, case: 'pc' }), a = build(c); assert.ok(a.grams > p.grams + 700 && a.price > p.price); } });
+test('switches are charged for the spares too', () => { for (const [k, s] of Object.entries(SWITCHES)) assert.equal(build({ ...every[0], sw: k }).lines.switches, Math.round(s.each * (82 + SPARE))); });
+test('only the tactile switch has a bump', () => { for (const [k, s] of Object.entries(SWITCHES)) { let falls = 0; for (let d = .1; d < s.travel; d += .1) if (s.curve(d) < s.curve(d - .1) - .05) falls++; assert.equal(falls > 0, k === 'brown', k); } });
+test('gallery builds use real parts', () => { for (const b of BUILDS) assert.ok(build(b.c).price > 0); });

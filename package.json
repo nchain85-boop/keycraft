@@ -1,0 +1,1 @@
+{ "name": "keycraft", "private": true, "type": "module", "description": "Keycraft Lab, a mechanical keyboard configurator concept by Tidewright", "scripts": { "start": "python3 -m http.server 8080", "test": "node --test tests/rules.test.mjs", "build": "node build.mjs" }, "devDependencies": { "esbuild": "^0.25.0" } }
